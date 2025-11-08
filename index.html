@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACODES Mushishiro TSS - Amanota</title>
+<style>
+body {font-family: Arial,sans-serif; margin:0; background:#071127; color:#e6f0f6;}
+.container {max-width: 1000px; margin:auto; padding:20px;}
+h1,h2 {text-align:center;}
+button {padding:8px 12px; border-radius:6px; border:none; cursor:pointer; transition:0.3s;}
+button:hover {opacity:0.8;}
+.btn-primary {background:#06b6d4; color:#061018; font-weight:700;}
+.btn-ghost {background:transparent; border:1px solid #fff; color:#fff;}
+.modal-back {position:fixed; inset:0; background:rgba(0,0,0,0.6); display:flex; justify-content:center; align-items:center; opacity:0; pointer-events:none; transition:0.3s;}
+.modal {background:#08172a; padding:20px; border-radius:12px; width:360px; transform:translateY(20px); transition:0.3s;}
+.modal-back.open {opacity:1; pointer-events:auto;}
+.modal.open {transform:translateY(0);}
+input, select {width:100%; padding:8px; margin:6px 0; border-radius:6px; border:1px solid #444; background:#071827; color:#fff;}
+table {width:100%; border-collapse:collapse; margin-top:20px;}
+th,td {padding:10px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.1);}
+tr:hover {background:rgba(255,255,255,0.05);}
+.grade {padding:4px 8px; border-radius:6px; font-weight:700;}
+.g-A {background:rgba(22,163,74,0.2); color:#16a34a;}
+.g-B {background:rgba(99,102,241,0.2); color:#6366f1;}
+.g-C {background:rgba(250,204,21,0.2); color:#f59e0b;}
+.g-D {background:rgba(239,68,68,0.2); color:#ef4444;}
+.form-section {margin-top:20px; padding:12px; background:rgba(255,255,255,0.02); border-radius:12px;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>ACODES Mushishiro TSS - Amanota</h1>
+  <button id="loginBtn" class="btn-ghost">Injira (Parent/Teacher)</button>
+  
+  <div id="dashboard" style="display:none;">
+    <h2 id="welcome"></h2>
+    
+    <!-- Input form only for teachers -->
+    <div class="form-section" id="gradeFormSection" style="display:none;">
+      <h3>Ongeraho Amanota</h3>
+      <input type="text" id="studentName" placeholder="Amazina y'umunyeshuri">
+      <select id="level">
+        <option value="">Hitamo Level</option>
+        <option value="Level3">Level 3</option>
+        <option value="Level4">Level 4</option>
+        <option value="Level5">Level 5</option>
+      </select>
+      <select id="combination">
+        <option value="">Hitamo Combination</option>
+        <option value="SOD">SOD</option>
+        <option value="NIT">NIT</option>
+        <option value="ACC">ACC</option>
+      </select>
+      <input type="date" id="dateInput">
+      <input type="text" id="subjectInput" placeholder="Isomo">
+      <input type="number" id="scoreInput" placeholder="Amanota" min="0" max="100">
+      <select id="gradeInput">
+        <option value="">Hitamo Grade</option>
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+        <option value="D">D</option>
+      </select>
+      <button id="addGradeBtn" class="btn-primary">Ongeraho</button>
+    </div>
+
+    <input type="text" id="search" placeholder="Shakisha umwana cyangwa isomo" />
+    <table id="gradesTable">
+      <thead>
+        <tr><th>#</th><th>Amazina</th><th>Level</th><th>Combination</th><th>Itariki</th><th>Isomo</th><th>Amanota</th><th>Grade</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- login modal -->
+<div class="modal-back" id="modalBack">
+  <div class="modal" id="modal">
+    <h3>Login</h3>
+    <select id="role">
+      <option value="parent">Parent / Umubyeyi</option>
+      <option value="teacher">Teacher / Umwarimu</option>
+    </select>
+    <input type="text" id="username" placeholder="Username">
+
+    <!-- Extra fields for parents -->
+    <div id="parentFields" style="display:none;">
+      <select id="childLevel">
+        <option value="">Hitamo Level y'umwana</option>
+        <option value="Level3">Level 3</option>
+        <option value="Level4">Level 4</option>
+        <option value="Level5">Level 5</option>
+      </select>
+      <select id="childCombination">
+        <option value="">Hitamo Combination y'umwana</option>
+        <option value="SOD">SOD</option>
+        <option value="NIT">NIT</option>
+        <option value="ACC">ACC</option>
+      </select>
+    </div>
+
+    <button id="doLogin" class="btn-primary">Injira</button>
+    <button id="closeModal" class="btn-ghost">Funga</button>
+  </div>
+</div>
+
+<script>
+let sample = [
+  {id:1,name:'Nshuti Jean',level:'Level3',combination:'SOD',date:'2025-11-01',subject:'Math',score:85, grade:'A'},
+  {id:2,name:'Uwase Aline',level:'Level4',combination:'NIT',date:'2025-11-01',subject:'Physics',score:62, grade:'C'},
+  {id:3,name:'Kamana Eric',level:'Level5',combination:'ACC',date:'2025-11-02',subject:'Chemistry',score:50, grade:'D'}
+];
+
+// Elements
+const loginBtn = document.getElementById('loginBtn');
+const modalBack = document.getElementById('modalBack');
+const modal = document.getElementById('modal');
+const closeModal = document.getElementById('closeModal');
+const doLogin = document.getElementById('doLogin');
+const dashboard = document.getElementById('dashboard');
+const welcome = document.getElementById('welcome');
+const searchInput = document.getElementById('search');
+const tbody = document.querySelector('#gradesTable tbody');
+const gradeFormSection = document.getElementById('gradeFormSection');
+const studentName = document.getElementById('studentName');
+const level = document.getElementById('level');
+const combination = document.getElementById('combination');
+const dateInput = document.getElementById('dateInput');
+const subjectInput = document.getElementById('subjectInput');
+const scoreInput = document.getElementById('scoreInput');
+const gradeInput = document.getElementById('gradeInput');
+const addGradeBtn = document.getElementById('addGradeBtn');
+
+// Modal open/close
+loginBtn.addEventListener('click', ()=>{ modalBack.classList.add('open'); modal.classList.add('open'); });
+closeModal.addEventListener('click', ()=>{ modalBack.classList.remove('open'); modal.classList.remove('open'); });
+
+// Toggle extra parent fields
+const roleSelect = document.getElementById('role');
+const parentFields = document.getElementById('parentFields');
+roleSelect.addEventListener('change', ()=>{
+    parentFields.style.display = roleSelect.value==='parent' ? 'block' : 'none';
+});
+
+// Grade style
+function gradeClass(score){
+  if(score>=80) return 'g-A';
+  if(score>=70) return 'g-B';
+  if(score>=50) return 'g-C';
+  return 'g-D';
+}
+
+// Render grades table
+function renderGrades(filter=''){
+    tbody.innerHTML='';
+    let data = JSON.parse(localStorage.getItem('grades')) || sample;
+    const user = JSON.parse(sessionStorage.getItem('user'));
+
+    // Parent sees only their child based on level + combination
+    if(user.role==='parent'){
+        data = data.filter(s=>s.level===user.childLevel && s.combination===user.childCombination);
+    }
+
+    if(filter) data = data.filter(s=>s.name.toLowerCase().includes(filter.toLowerCase()) || s.subject.toLowerCase().includes(filter.toLowerCase()));
+
+    data.forEach((s,i)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${s.id}</td><td>${s.name}</td><td>${s.level}</td><td>${s.combination}</td><td>${s.date}</td><td>${s.subject}</td><td>${s.score}</td><td><span class="grade ${gradeClass(s.score)}">${s.grade}</span></td>`;
+        tbody.appendChild(tr);
+    });
+}
+
+// Login
+doLogin.addEventListener('click', ()=>{
+    const role = roleSelect.value;
+    const username = document.getElementById('username').value.trim();
+    const childLevel = document.getElementById('childLevel').value;
+    const childCombination = document.getElementById('childCombination').value;
+
+    if(!username){ alert('Andika username'); return; }
+    if(role==='parent' && (!childLevel || !childCombination)){
+        alert('Hitamo Level na Combination y\'umwana'); return;
+    }
+
+    sessionStorage.setItem('user', JSON.stringify({
+        role, 
+        username,
+        childLevel: role==='parent' ? childLevel : null,
+        childCombination: role==='parent' ? childCombination : null
+    }));
+
+    welcome.textContent = `Murakaza neza, ${username} (${role})`;
+    modalBack.classList.remove('open'); modal.classList.remove('open');
+    dashboard.style.display='block';
+    gradeFormSection.style.display = (role==='teacher') ? 'block':'none';
+    renderGrades();
+});
+
+// Search/filter
+searchInput.addEventListener('input',(e)=>{ renderGrades(e.target.value); });
+
+// Add grade (teacher only)
+addGradeBtn.addEventListener('click', ()=>{
+  const name = studentName.value.trim();
+  const lvl = level.value;
+  const comb = combination.value;
+  const date = dateInput.value;
+  const subject = subjectInput.value.trim();
+  const score = parseInt(scoreInput.value);
+  const grade = gradeInput.value;
+  if(!name || !lvl || !comb || !date || !subject || isNaN(score) || !grade){ alert('Andika fields zose'); return;}
+  let grades = JSON.parse(localStorage.getItem('grades')) || sample;
+  const id = grades.length? Math.max(...grades.map(g=>g.id))+1:1;
+  grades.push({id,name, level:lvl, combination:comb, date, subject, score, grade});
+  localStorage.setItem('grades', JSON.stringify(grades));
+  studentName.value=''; level.value=''; combination.value=''; dateInput.value=''; subjectInput.value=''; scoreInput.value=''; gradeInput.value='';
+  renderGrades();
+});
+
+// Initialize sample data
+if(!localStorage.getItem('grades')) localStorage.setItem('grades', JSON.stringify(sample));
+</script>
+</body>
+</html>
